@@ -57,6 +57,7 @@ function HeroSectionComponent({
   const stageWrapperRef = useRef<HTMLDivElement>(null);
   const shardButtonRefs = useRef<Partial<Record<LogoPartKey, HTMLButtonElement | null>>>({});
   const wasPausedRef = useRef<boolean>(isPaused);
+  const introPlayedRef = useRef<boolean>(reducedMotion);
 
   const [shouldLoad3D, setShouldLoad3D] = useState<boolean>(false);
   const [is3DRevealed, setIs3DRevealed] = useState<boolean>(reducedMotion);
@@ -75,6 +76,7 @@ function HeroSectionComponent({
     (part: LogoPartKey) => {
       const project = PROJECT_MANIFEST_BY_PART[part];
       if (!project) return;
+      introPlayedRef.current = true;
       setIs3DRevealed(true);
       setIntroFinished(true);
       setHoveredPart(null);
@@ -117,7 +119,7 @@ function HeroSectionComponent({
   // Carrega Logo3DStage sob demanda apenas quando a logo está visível (nunca durante abertura direta de projeto)
   useEffect(() => {
     if (isPaused || shouldLoad3D) return;
-    if (reducedMotion) {
+    if (reducedMotion || introPlayedRef.current) {
       const raf = window.requestAnimationFrame(() => {
         setShouldLoad3D(true);
       });
@@ -131,20 +133,21 @@ function HeroSectionComponent({
       return;
     }
 
-    if (reducedMotion) {
+    const stageWrapper = stageWrapperRef.current;
+
+    if (reducedMotion || introPlayedRef.current) {
+      introPlayedRef.current = true;
+      if (stageWrapper) {
+        stageWrapper.style.opacity = '1';
+      }
       setIs3DRevealed(true);
       setIntroFinished(true);
-      return;
-    }
-
-    if (introFinished) {
       setShouldLoad3D(true);
       return;
     }
 
     const section = sectionRef.current;
     const svgWrapper = svgWrapperRef.current;
-    const stageWrapper = stageWrapperRef.current;
     if (!section || !svgWrapper || !stageWrapper) return;
 
     const ctx = gsap.context(() => {
@@ -187,6 +190,9 @@ function HeroSectionComponent({
 
       const tl = gsap.timeline({
         onComplete: () => {
+          introPlayedRef.current = true;
+          stageWrapper.style.opacity = '1';
+          stageWrapper.style.willChange = 'auto';
           setIntroFinished(true);
         },
       });
@@ -249,8 +255,11 @@ function HeroSectionComponent({
 
     return () => {
       ctx.revert();
+      if (introPlayedRef.current && stageWrapper) {
+        stageWrapper.style.opacity = '1';
+      }
     };
-  }, [isPaused, reducedMotion, introFinished]);
+  }, [isPaused, reducedMotion]);
 
   const guidanceText = isCoarsePointer
     ? 'Cada shard da logo representa um projeto · Toque em um shard para explorar'
