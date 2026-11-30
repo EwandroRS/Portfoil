@@ -131,7 +131,7 @@ function Logo3DStage({
     interface MeshEntry {
       key: LogoPartKey;
       mesh: THREE.Mesh;
-      material: THREE.MeshPhysicalMaterial;
+      material: THREE.MeshStandardMaterial;
       edgeMaterial: THREE.LineBasicMaterial;
     }
 
@@ -149,7 +149,7 @@ function Logo3DStage({
         throw new Error('WebGL context unavailable');
       }
 
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.setSize(width, height);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.15;
@@ -195,24 +195,21 @@ function Logo3DStage({
         const geometry = new THREE.ExtrudeGeometry(shape, {
           depth: extrudeDepth,
           bevelEnabled: true,
-          bevelThickness: 0.032,
-          bevelSize: 0.024,
-          bevelSegments: 4,
-          curveSegments: 8,
+          bevelThickness: 0.03,
+          bevelSize: 0.022,
+          bevelSegments: 2,
+          curveSegments: 4,
         });
         geometry.translate(0, 0, -extrudeDepth / 2);
 
-        const material = new THREE.MeshPhysicalMaterial({
+        // MeshStandardMaterial leve (sem render pass extra de transmission) preservando o visual translúcido monocromático
+        const material = new THREE.MeshStandardMaterial({
           color: new THREE.Color(def.color),
           transparent: true,
-          opacity: 0.72,
-          transmission: 0.65,
-          roughness: 0.18,
-          metalness: 0.15,
-          ior: 1.45,
-          thickness: 0.8,
-          clearcoat: 1,
-          clearcoatRoughness: 0.1,
+          opacity: 0.78,
+          roughness: 0.2,
+          metalness: 0.28,
+          envMapIntensity: 1.2,
         });
 
         const mesh = new THREE.Mesh(geometry, material);

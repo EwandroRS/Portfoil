@@ -10,7 +10,6 @@ export interface ProjectPillar {
 export interface ProjectPrint {
   src: string;
   label: string;
-  hash: string;
   width: number;
   height: number;
 }
@@ -22,16 +21,15 @@ export interface ProjectItem {
   partLabel: string;
   title: string;
   subtitle: string;
-  liveUrl: string;
+  liveUrl?: string;
+  statusBadge?: string;
   description: string;
   challenge: string;
   solution: string;
   pillars: ProjectPillar[];
   deliverables: string[];
   accentHex: string;
-  previewImage?: string;
-  previewVideo?: string;
-  previewPrints?: ProjectPrint[];
+  previewPrints: ProjectPrint[];
 }
 
 export interface ProjectViewProps {

@@ -64,12 +64,12 @@ export function ProjectOverlay({
       role="region"
       aria-label={`Projeto: ${manifestItem.title}`}
       tabIndex={-1}
-      className={`minisite-scroll fixed inset-0 z-30 overflow-y-auto overscroll-contain bg-[#09090B]/96 backdrop-blur-md focus:outline-none ${
+      className={`minisite-scroll fixed inset-0 z-30 overflow-y-auto overscroll-contain bg-[#09090B] focus:outline-none ${
         reducedMotion ? '' : 'animate-project-enter'
       }`}
     >
       {/* Barra fixa e discreta de retorno à logo */}
-      <header className="sticky top-0 z-40 border-b border-[#27272A]/60 bg-[#09090B]/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-[#27272A]/70 bg-[#09090B]/95">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-8">
           <button
             type="button"
