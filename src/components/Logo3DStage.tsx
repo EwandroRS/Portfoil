@@ -395,13 +395,17 @@ function Logo3DStage({
       }
 
       // Elevação e destaque estritamente individuais: apenas o shard sob hover/foco/ativo se move; os outros dois permanecem em repouso
+      const mappedEdgeRestOpacity = isReducedMotion
+        ? 0.48
+        : 0.44 + Math.sin(elapsed * 2.1) * 0.14;
+
       for (let i = 0; i < entries.length; i++) {
         const entry = entries[i];
         const isMapped = mappedParts.includes(entry.key);
         let targetZ = 0;
         let targetY = 0;
-        let targetOpacity = isMapped ? 0.78 : 0.7;
-        let targetEdgeOpacity = isMapped ? 0.38 : 0.22;
+        let targetOpacity = isMapped ? 0.8 : 0.7;
+        let targetEdgeOpacity = isMapped ? mappedEdgeRestOpacity : 0.22;
 
         if (pressedPart && entry.key === pressedPart) {
           targetZ = 0.12;

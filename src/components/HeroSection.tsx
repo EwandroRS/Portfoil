@@ -262,8 +262,8 @@ function HeroSectionComponent({
   }, [isPaused, reducedMotion]);
 
   const guidanceText = isCoarsePointer
-    ? 'Cada shard da logo representa um projeto · Toque em um shard para explorar'
-    : 'Cada shard da logo representa um projeto · Clique em um shard para explorar';
+    ? 'Cada shard da logo é um projeto · Toque para explorar'
+    : 'Cada shard da logo é um projeto · Clique para explorar';
 
   const showHoverLabel = Boolean(activeProject && !externalHoverPart);
 
@@ -276,6 +276,10 @@ function HeroSectionComponent({
       aria-label="Navegação principal pela logo 3D EWANDRO"
       className="relative flex h-[100dvh] w-full flex-col items-center justify-center overflow-hidden bg-[#09090B] px-6 focus:outline-none"
     >
+      <h1 className="sr-only">
+        Ewandro (EwandroRS) — Desenvolvedor Web, Automações e Experiências 3D
+      </h1>
+
       {/* Brilho radial sutil de ambiente */}
       <div
         aria-hidden="true"
@@ -372,25 +376,33 @@ function HeroSectionComponent({
         </nav>
       </div>
 
-      {/* Orientação única e discreta no footer (reduzida após a primeira exploração sem sumir em telas touch) */}
+      {/* Orientação em pílula monocromática de alto contraste (visível mesmo após a primeira exploração) */}
       <footer
         aria-hidden={!showGuidance || isPaused}
         style={{
-          bottom: 'max(1.5rem, env(safe-area-inset-bottom))',
+          bottom: 'max(1.75rem, env(safe-area-inset-bottom))',
         }}
-        className={`pointer-events-none fixed inset-x-0 z-10 flex justify-center px-6 transition-opacity ${
+        className={`pointer-events-none fixed inset-x-0 z-10 flex justify-center px-4 transition-opacity ${
           reducedMotion ? 'duration-0' : 'duration-500'
         } ${
           showGuidance && !isPaused
             ? hasExploredProject
-              ? 'opacity-55'
+              ? 'opacity-90'
               : 'opacity-100'
             : 'opacity-0'
         }`}
       >
-        <p className="max-w-md text-center text-[11px] font-normal tracking-[0.12em] text-[#71717A] sm:max-w-none sm:text-xs">
-          {guidanceText}
-        </p>
+        <div className="inline-flex max-w-full items-center gap-2.5 rounded-full border border-white/25 bg-zinc-950/85 px-5 py-2.5 shadow-[0_0_25px_rgba(255,255,255,0.08)] backdrop-blur-md">
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 shrink-0 rounded-full bg-white ${
+              reducedMotion ? '' : 'animate-pulse'
+            }`}
+          />
+          <p className="text-center text-xs font-medium tracking-[0.08em] text-zinc-100 sm:text-sm">
+            {guidanceText}
+          </p>
+        </div>
       </footer>
     </section>
   );
