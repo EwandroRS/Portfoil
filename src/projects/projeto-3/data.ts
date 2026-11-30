@@ -6,71 +6,71 @@ export const PROJETO_3_DATA: ProjectItem = {
   partKey: 'right',
   partLabel: 'Lâmina Direita',
   title: 'T.U.P.J.A. — Plataforma Institucional & Gestão',
-  subtitle: 'Terreiro Pai Joaquim de Angola · São Sebastião do Paraíso (MG)',
-  statusBadge: 'Aplicação Web Full-Stack',
+  subtitle: 'Full-Stack TypeScript · React 19, Three.js 3D & Express',
+  statusBadge: 'Full-Stack TypeScript & 3D',
   description:
-    'Sistema web completo desenvolvido em Python e Flask para a presença digital e gestão operacional do Terreiro de Umbanda Pai Joaquim de Angola (T.U.P.J.A.), reunindo agendamento de visitas com controle de lotação, notificações transacionais por e-mail, acervo doutrinário (Codex), agenda de giras, galeria e painel administrativo protegido.',
+    'Aplicação web full-stack em TypeScript desenvolvida para o Terreiro de Umbanda Pai Joaquim de Angola (T.U.P.J.A.), combinando scrollytelling editorial com palco WebGL 3D persistente sincronizado via GSAP ScrollTrigger, agendamento online de giras com controle de vagas, Codex Umbandista, galeria e painel administrativo em Express + SQLite.',
   challenge:
-    'Organizar o atendimento aos consulentes com limite de vagas por gira, publicar ensinamentos e registros fotográficos com autonomia para a equipe da casa e blindar a aplicação contra ataques comuns em produção (CSRF, força bruta, uploads maliciosos e vazamento de stack traces).',
+    'Elevar a presença digital da casa para uma narrativa editorial imersiva em 3D sem comprometer a fluidez no mobile, mantendo gestão autônoma de giras, controle de lotação, envio de e-mails transacionais, acervo doutrinário e integração oficial via WhatsApp.',
   solution:
-    'Aplicação modular baseada no padrão Application Factory do Flask + SQLAlchemy ORM, equipada com proteção CSRF em todos os formulários, CSP e HSTS via Flask-Talisman, Rate Limiting em rotas críticas, envio automatizado de status de agendamento via API Resend e painel administrativo com autenticação segura.',
+    'Migração completa para arquitetura full-stack TypeScript (React 19, Tailwind CSS v4, Three.js, GSAP ScrollTrigger/ScrollTo e Motion) com DPR adaptativo no palco 3D, safe-areas e snap horizontal no mobile, API Express com Rate Limit e Resend, além de fallback offline e painel administrativo protegido.',
   pillars: [
     {
       code: '01',
-      title: 'Página Inicial & Destaques',
+      title: 'Abertura Editorial & Palco 3D',
       detail:
-        'Apresentação institucional da casa, informações sobre as giras e carrossel dinâmico dos próximos eventos ativos.',
+        'Hero com palco WebGL 3D persistente apresentando a logo oficial da casa, DPR adaptativo por dispositivo e destaque imediato para a próxima gira.',
       targetSectionIndex: 0,
     },
     {
       code: '02',
-      title: 'Agendamento com Controle de Vagas',
+      title: 'Jornada Narrativa Horizontal',
       detail:
-        'Reserva online de presença em giras específicas com verificação automática de lotação máxima e envio de e-mail transacional via Resend.',
+        'Scrollytelling editorial sem cards que conduz a história e a linhagem do terreiro com transições suaves e suporte a snap horizontal no mobile.',
       targetSectionIndex: 1,
     },
     {
       code: '03',
-      title: 'História & Sobre a Casa',
+      title: 'Fundamentos & Cenas Sincronizadas',
       detail:
-        'Seção dedicada à linhagem, missão espiritual, orientações aos visitantes e identidade do Terreiro Pai Joaquim de Angola.',
+        'Capítulos doutrinários sincronizados diretamente à câmera e iluminação do palco 3D via GSAP ScrollTrigger sem re-renderizações React no scroll.',
       targetSectionIndex: 2,
     },
     {
       code: '04',
-      title: 'Agenda de Eventos & Giras',
+      title: 'Calendário & Agendamento Online',
       detail:
-        'Listagem dinâmica de giras, festas de Orixás, cursos e avisos atualizados diretamente pelo painel administrativo.',
+        'Agenda dinâmica de giras e festas com reserva de presença, controle de limite de vagas, confirmação por e-mail via Resend e WhatsApp oficial.',
       targetSectionIndex: 3,
     },
     {
       code: '05',
       title: 'Codex Umbandista',
       detail:
-        'Acervo digital filtrável por categoria (Orixás, Guias, Banhos, Oferendas e Doutrina) com suporte a upload seguro de mídia.',
+        'Acervo digital organizado por categorias de estudo (Orixás, Guias, Banhos, Oferendas e Doutrina) com upload gerenciado pelo painel admin.',
       targetSectionIndex: 4,
     },
     {
       code: '06',
-      title: 'Galeria & Segurança em Produção',
+      title: 'Galeria & API Express Segura',
       detail:
-        'Registro visual das cerimônias aliado a Flask-Talisman (CSP/HSTS), CSRFProtect, Rate Limiting e cookies HttpOnly/SameSite.',
+        'Registro fotográfico das cerimônias apoiado por backend Express + SQLite com autenticação por cookie, Rate Limit, Multer e painel administrativo.',
       targetSectionIndex: 5,
     },
   ],
   deliverables: [
-    'Python & Flask (App Factory)',
-    'SQLAlchemy & Migrations',
-    'Agendamento & E-mail Resend',
-    'Codex & Painel Admin',
-    'CSP, HSTS, CSRF & Rate Limit',
+    'React 19 & TypeScript Full-Stack',
+    'Palco WebGL 3D & GSAP ScrollTrigger',
+    'Scrollytelling Editorial & Mobile UX',
+    'Express, SQLite & Resend API',
+    'Codex, Galeria & Painel Admin',
   ],
   accentHex: '#9CA3AF',
   previewPrints: [
-    { src: '/media/tupja/sec-01-inicio.webp', label: '01 · Início', width: 1280, height: 800 },
-    { src: '/media/tupja/sec-02-agendamento.webp', label: '02 · Agendamento', width: 1280, height: 800 },
-    { src: '/media/tupja/sec-03-sobre.webp', label: '03 · Sobre', width: 1280, height: 800 },
-    { src: '/media/tupja/sec-04-eventos.webp', label: '04 · Eventos', width: 1280, height: 800 },
+    { src: '/media/tupja/sec-01-inicio.webp', label: '01 · Início 3D', width: 1280, height: 800 },
+    { src: '/media/tupja/sec-02-jornada.webp', label: '02 · Jornada', width: 1280, height: 800 },
+    { src: '/media/tupja/sec-03-fundamentos.webp', label: '03 · Fundamentos', width: 1280, height: 800 },
+    { src: '/media/tupja/sec-04-calendario.webp', label: '04 · Calendário', width: 1280, height: 800 },
     { src: '/media/tupja/sec-05-codex.webp', label: '05 · Codex', width: 1280, height: 800 },
     { src: '/media/tupja/sec-06-galeria.webp', label: '06 · Galeria', width: 1280, height: 800 },
   ],
