@@ -12,4 +12,6 @@ export const PROJECT_COMPONENTS: Record<
   LazyExoticComponent<ComponentType<ProjectViewProps>>
 > = {
   'projeto-1': lazy(() => import('./projeto-1/Projeto1View')),
+  'projeto-2': lazy(() => import('./projeto-2/Projeto2View')),
+  'projeto-3': lazy(() => import('./projeto-3/Projeto3View')),
 };

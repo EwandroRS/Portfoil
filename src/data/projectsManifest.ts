@@ -1,6 +1,6 @@
 export type LogoPartKey = 'left' | 'center' | 'right';
 
-export type ProjectId = 'projeto-1';
+export type ProjectId = 'projeto-1' | 'projeto-2' | 'projeto-3';
 
 export interface LogoShardGeometry {
   key: LogoPartKey;
@@ -66,12 +66,28 @@ export interface ProjectManifestItem {
  */
 export const PROJECTS_MANIFEST: readonly ProjectManifestItem[] = [
   {
+    id: 'projeto-2',
+    number: '02',
+    partKey: 'left',
+    partLabel: 'Lâmina Esquerda',
+    title: 'Sistema de Automação Fiscal — automatedECF',
+    accentHex: '#FAFAFA',
+  },
+  {
     id: 'projeto-1',
     number: '01',
     partKey: 'center',
     partLabel: 'Losango Central',
     title: 'Site Oficial Paraíso do Encanador',
     accentHex: '#52525B',
+  },
+  {
+    id: 'projeto-3',
+    number: '03',
+    partKey: 'right',
+    partLabel: 'Lâmina Direita',
+    title: 'T.U.P.J.A. — Plataforma Institucional & Gestão',
+    accentHex: '#9CA3AF',
   },
 ] as const;
 
