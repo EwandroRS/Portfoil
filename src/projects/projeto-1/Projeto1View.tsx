@@ -7,14 +7,9 @@ import {
   type PointerEvent,
 } from 'react';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { PROJECTS, type LogoPartKey, type ProjectItem } from '../data/projects';
-
-gsap.registerPlugin(ScrollTrigger);
-
-export interface ProjectsSectionProps {
-  reducedMotion: boolean;
-}
+import type { LogoPartKey } from '../../data/projectsManifest';
+import type { ProjectViewProps } from '../types';
+import { PROJETO_1_DATA } from './data';
 
 const PART_POLYGON_POINTS: Record<LogoPartKey, string> = {
   left: '31,42 74,75 97,119 86,144',
@@ -90,15 +85,13 @@ function getSafeHttpsUrl(rawUrl: string): string {
   }
 }
 
-interface ProjectCardProps {
-  project: ProjectItem;
-  reducedMotion: boolean;
-}
+export default function Projeto1View({ reducedMotion }: ProjectViewProps) {
+  const project = PROJETO_1_DATA;
 
-function ProjectCard({ project, reducedMotion }: ProjectCardProps) {
   const cardRef = useRef<HTMLElement>(null);
   const spotlightRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const lightboxVideoRef = useRef<HTMLVideoElement>(null);
   const miniSiteScrollRef = useRef<HTMLDivElement>(null);
   const lightboxScrollRef = useRef<HTMLDivElement>(null);
   const sectionRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -157,7 +150,7 @@ function ProjectCard({ project, reducedMotion }: ProjectCardProps) {
         container.scrollTo({ top: targetEl.offsetTop, behavior: 'auto' });
       }
     });
-  }, [lightboxOpen, mediaMode]);
+  }, [lightboxOpen, mediaMode, activeSectionIndex]);
 
   // Sincroniza a seção ativa e a barra de progresso quando o usuário scrolla dentro do Mini-Site
   const handleMiniSiteScroll = useCallback(() => {
@@ -185,30 +178,60 @@ function ProjectCard({ project, reducedMotion }: ProjectCardProps) {
     );
   }, []);
 
+  // Reproduz o vídeo apenas quando ativo e visível; pausa e limpa buffer ao sair
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || reducedMotion || mediaMode !== 'video') return;
+    if (!video || mediaMode !== 'video') return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const isVisible = entries[0]?.isIntersecting ?? false;
-        if (isVisible) {
-          video.play().catch(() => {});
-        } else {
-          video.pause();
-        }
-      },
-      { threshold: 0.15 }
-    );
+    if (!reducedMotion) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const isVisible = entries[0]?.isIntersecting ?? false;
+          if (isVisible) {
+            video.play().catch(() => {});
+          } else {
+            video.pause();
+          }
+        },
+        { threshold: 0.15 }
+      );
+      observer.observe(video);
 
-    observer.observe(video);
-    return () => observer.disconnect();
+      return () => {
+        observer.disconnect();
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+      };
+    }
+
+    return () => {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    };
   }, [reducedMotion, mediaMode]);
 
+  // Limpeza do vídeo do Lightbox ao fechar ou desmontar
+  useEffect(() => {
+    if (!lightboxOpen || mediaMode !== 'video') return;
+    const video = lightboxVideoRef.current;
+    return () => {
+      if (video) {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+      }
+    };
+  }, [lightboxOpen, mediaMode]);
+
+  // Teclado do Lightbox (captura Escape antes do overlay do projeto)
   useEffect(() => {
     if (!lightboxOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
         setLightboxOpen(false);
       } else if (
         mediaMode === 'minisite' &&
@@ -226,10 +249,12 @@ function ProjectCard({ project, reducedMotion }: ProjectCardProps) {
         );
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, { capture: true });
+    return () =>
+      window.removeEventListener('keydown', handleKeyDown, { capture: true });
   }, [lightboxOpen, mediaMode, sections.length]);
 
+  // Efeito sutil de inclinação e reflexo especular em ponteiro fino (desktop)
   useLayoutEffect(() => {
     if (reducedMotion) return;
     const card = cardRef.current;
@@ -301,15 +326,13 @@ function ProjectCard({ project, reducedMotion }: ProjectCardProps) {
   }, []);
 
   return (
-    /* Wrapper externo sem transform para garantir enquadramento exato no scroll */
-    <div id={project.id} className="scroll-mt-6">
+    <div id={project.id}>
       <article
         ref={cardRef}
         data-project-card
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        style={{ willChange: 'transform, opacity' }}
-        className="group relative overflow-hidden rounded-2xl border border-[#27272A]/90 bg-[#18181B]/45 p-6 shadow-[inset_0_1px_0_0_rgba(250,250,250,0.08),0_24px_60px_-24px_rgba(0,0,0,0.75)] backdrop-blur-xl transition-colors duration-300 hover:border-[#52525B]/80 sm:p-8 lg:p-10"
+        className="group relative overflow-hidden rounded-2xl border border-[#27272A]/90 bg-[#18181B]/45 p-5 shadow-[inset_0_1px_0_0_rgba(250,250,250,0.08),0_24px_60px_-24px_rgba(0,0,0,0.75)] backdrop-blur-xl transition-colors duration-300 hover:border-[#52525B]/80 sm:p-8 lg:p-10"
       >
         {/* Reflexo especular reativo ao ponteiro (GPU transform + opacity) */}
         <div
@@ -326,11 +349,7 @@ function ProjectCard({ project, reducedMotion }: ProjectCardProps) {
         />
 
         {/* 1. Cabeçalho do card */}
-        <div
-          data-card-header
-          style={{ willChange: 'transform, opacity' }}
-          className="relative flex flex-wrap items-center justify-between gap-4 pb-5"
-        >
+        <div className="relative flex flex-wrap items-center justify-between gap-4 pb-5">
           <div className="flex items-center gap-3.5">
             <svg
               viewBox="0 0 200 200"
@@ -376,21 +395,13 @@ function ProjectCard({ project, reducedMotion }: ProjectCardProps) {
           </div>
         </div>
 
-        {/* Linha divisória animada no eixo X */}
-        <div
-          data-card-line
-          style={{ willChange: 'transform, opacity' }}
-          className="h-px w-full origin-left bg-gradient-to-r from-[#3F3F46] via-[#27272A] to-transparent"
-        />
+        {/* Linha divisória */}
+        <div className="h-px w-full origin-left bg-gradient-to-r from-[#3F3F46] via-[#27272A] to-transparent" />
 
         {/* 2. Bloco Principal: Mini-Site Scrollável / Vídeo à Esquerda + Explicações à Direita */}
         <div className="relative mt-7 grid gap-7 lg:grid-cols-[1.32fr_1fr] lg:items-stretch">
           {/* Esquerda: Palco Interativo (Mini-Site scrollável & clicável + Vídeo 60fps) */}
-          <div
-            data-card-media
-            style={{ willChange: 'transform, opacity' }}
-            className="flex flex-col overflow-hidden rounded-xl border border-[#27272A]/90 bg-[#09090B]/80 shadow-[inset_0_1px_0_0_rgba(250,250,250,0.06)]"
-          >
+          <div className="flex flex-col overflow-hidden rounded-xl border border-[#27272A]/90 bg-[#09090B]/80 shadow-[inset_0_1px_0_0_rgba(250,250,250,0.06)]">
             {/* Barra de navegador do Mini-Site + Switcher */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#27272A]/80 bg-[#18181B]/80 px-3.5 py-2.5 backdrop-blur-md">
               <div className="inline-flex rounded-lg border border-[#27272A] bg-[#09090B]/70 p-0.5">
@@ -482,7 +493,7 @@ function ProjectCard({ project, reducedMotion }: ProjectCardProps) {
             )}
 
             {/* Viewport — Scrollável livremente até o final do site no modo Mini-Site */}
-            {mediaMode === 'video' && project.previewVideo && !reducedMotion ? (
+            {mediaMode === 'video' && project.previewVideo ? (
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#09090B]">
                 <video
                   ref={videoRef}
@@ -491,7 +502,8 @@ function ProjectCard({ project, reducedMotion }: ProjectCardProps) {
                   muted
                   loop
                   playsInline
-                  preload="auto"
+                  controls={reducedMotion}
+                  preload="none"
                   className="h-full w-full object-cover object-top"
                 />
               </div>
@@ -513,8 +525,11 @@ function ProjectCard({ project, reducedMotion }: ProjectCardProps) {
                     <img
                       src={sec.src}
                       alt={sec.label}
-                      loading={index === 0 ? 'eager' : 'lazy'}
-                      className="block w-full select-none"
+                      width={sec.width}
+                      height={sec.height}
+                      loading="lazy"
+                      decoding="async"
+                      className="block h-auto w-full select-none"
                     />
 
                     {/* Hotspots clicáveis sobre a primeira seção (Navbar + CTAs da Hero) */}
@@ -603,27 +618,15 @@ function ProjectCard({ project, reducedMotion }: ProjectCardProps) {
           {/* Direita: Título, Visão Geral, Desafio & Solução */}
           <div className="flex flex-col justify-between gap-5">
             <div>
-              <h2
-                data-card-title
-                style={{ willChange: 'transform, opacity' }}
-                className="text-2xl font-semibold tracking-tight text-[#FAFAFA] sm:text-3xl"
-              >
+              <h1 className="text-2xl font-semibold tracking-tight text-[#FAFAFA] sm:text-3xl">
                 {project.title}
-              </h2>
-              <p
-                data-card-desc
-                style={{ willChange: 'transform, opacity' }}
-                className="mt-3 text-sm leading-relaxed text-[#A1A1AA]"
-              >
+              </h1>
+              <p className="mt-3 text-sm leading-relaxed text-[#A1A1AA]">
                 {project.description}
               </p>
             </div>
 
-            <div
-              data-card-section
-              style={{ willChange: 'transform, opacity' }}
-              className="flex flex-col gap-3"
-            >
+            <div className="flex flex-col gap-3">
               <div className="rounded-xl border border-[#27272A]/80 bg-[#09090B]/45 p-4 backdrop-blur-md">
                 <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#71717A]">
                   O Desafio
@@ -663,9 +666,7 @@ function ProjectCard({ project, reducedMotion }: ProjectCardProps) {
                 <button
                   key={pillar.code}
                   type="button"
-                  data-card-pillar
                   onClick={() => scrollMiniSiteTo(pillar.targetSectionIndex)}
-                  style={{ willChange: 'transform, opacity' }}
                   className={`rounded-xl border p-4.5 text-left backdrop-blur-md transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FAFAFA]/40 ${
                     isSelected
                       ? 'border-[#52525B] bg-[#18181B]/80 shadow-[inset_0_1px_0_0_rgba(250,250,250,0.08)]'
@@ -683,9 +684,9 @@ function ProjectCard({ project, reducedMotion }: ProjectCardProps) {
                       }`}
                     />
                   </div>
-                  <h3 className="mt-2 text-sm font-semibold text-[#FAFAFA]">
+                  <h2 className="mt-2 text-sm font-semibold text-[#FAFAFA]">
                     {pillar.title}
-                  </h3>
+                  </h2>
                   <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
                     {pillar.detail}
                   </p>
@@ -702,8 +703,6 @@ function ProjectCard({ project, reducedMotion }: ProjectCardProps) {
               {project.deliverables.map((item) => (
                 <span
                   key={item}
-                  data-card-tag
-                  style={{ willChange: 'transform, opacity' }}
                   className="rounded-md border border-[#27272A]/90 bg-[#09090B]/55 px-3 py-1.5 text-xs font-medium text-[#A1A1AA] backdrop-blur-md transition-colors duration-200 group-hover:border-[#3F3F46] group-hover:text-[#FAFAFA]"
                 >
                   {item}
@@ -786,16 +785,18 @@ function ProjectCard({ project, reducedMotion }: ProjectCardProps) {
               </div>
             </div>
 
-            {mediaMode === 'video' && project.previewVideo && !reducedMotion ? (
+            {mediaMode === 'video' && project.previewVideo ? (
               <div className="aspect-[16/10] w-full bg-[#09090B]">
                 <video
+                  ref={lightboxVideoRef}
                   src={project.previewVideo}
                   poster={project.previewImage}
-                  autoPlay
+                  autoPlay={!reducedMotion}
                   muted
                   loop
                   playsInline
                   controls
+                  preload="none"
                   className="h-full w-full object-contain"
                 />
               </div>
@@ -834,7 +835,11 @@ function ProjectCard({ project, reducedMotion }: ProjectCardProps) {
                       <img
                         src={sec.src}
                         alt={sec.label}
-                        className="block w-full select-none"
+                        width={sec.width}
+                        height={sec.height}
+                        loading="lazy"
+                        decoding="async"
+                        className="block h-auto w-full select-none"
                       />
 
                       {index === 0 &&
@@ -897,172 +902,5 @@ function ProjectCard({ project, reducedMotion }: ProjectCardProps) {
         </div>
       )}
     </div>
-  );
-}
-
-export function ProjectsSection({ reducedMotion }: ProjectsSectionProps) {
-  const sectionRef = useRef<HTMLElement>(null);
-
-  useLayoutEffect(() => {
-    if (reducedMotion) return;
-    const section = sectionRef.current;
-    if (!section) return;
-
-    const ctx = gsap.context(() => {
-      const cards = gsap.utils.toArray<HTMLElement>('[data-project-card]');
-
-      cards.forEach((card) => {
-        const header = card.querySelector<HTMLElement>('[data-card-header]');
-        const line = card.querySelector<HTMLElement>('[data-card-line]');
-        const title = card.querySelector<HTMLElement>('[data-card-title]');
-        const desc = card.querySelector<HTMLElement>('[data-card-desc]');
-        const media = card.querySelector<HTMLElement>('[data-card-media]');
-        const sectionBlock = card.querySelector<HTMLElement>('[data-card-section]');
-        const pillars = card.querySelectorAll<HTMLElement>('[data-card-pillar]');
-        const tags = card.querySelectorAll<HTMLElement>('[data-card-tag]');
-
-        gsap.set(card, {
-          y: 44,
-          scale: 0.97,
-          opacity: 0,
-          transformPerspective: 1400,
-          rotateX: 3,
-        });
-
-        if (header) gsap.set(header, { y: 16, opacity: 0 });
-        if (line) gsap.set(line, { scaleX: 0, opacity: 0 });
-        if (media) gsap.set(media, { y: 20, scale: 0.98, opacity: 0 });
-        if (title) gsap.set(title, { y: 18, opacity: 0 });
-        if (desc) gsap.set(desc, { y: 16, opacity: 0 });
-        if (sectionBlock) gsap.set(sectionBlock, { y: 18, opacity: 0 });
-        if (pillars.length > 0)
-          gsap.set(pillars, { y: 16, scale: 0.97, opacity: 0 });
-        if (tags.length > 0)
-          gsap.set(tags, { y: 12, scale: 0.95, opacity: 0 });
-
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: card.parentElement ?? card,
-            start: 'top 92%',
-            end: 'top 28%',
-            scrub: 0.7,
-          },
-        });
-
-        tl.to(card, {
-          y: 0,
-          scale: 1,
-          rotateX: 0,
-          opacity: 1,
-          duration: 0.85,
-          ease: 'power3.out',
-        });
-
-        if (header) {
-          tl.to(
-            header,
-            { y: 0, opacity: 1, duration: 0.45, ease: 'power2.out' },
-            0.08
-          );
-        }
-
-        if (line) {
-          tl.to(
-            line,
-            { scaleX: 1, opacity: 1, duration: 0.5, ease: 'expo.out' },
-            0.15
-          );
-        }
-
-        if (media) {
-          tl.to(
-            media,
-            { y: 0, scale: 1, opacity: 1, duration: 0.6, ease: 'power3.out' },
-            0.2
-          );
-        }
-
-        if (title) {
-          tl.to(
-            title,
-            { y: 0, opacity: 1, duration: 0.5, ease: 'power3.out' },
-            0.24
-          );
-        }
-
-        if (desc) {
-          tl.to(
-            desc,
-            { y: 0, opacity: 1, duration: 0.5, ease: 'power3.out' },
-            0.3
-          );
-        }
-
-        if (sectionBlock) {
-          tl.to(
-            sectionBlock,
-            { y: 0, opacity: 1, duration: 0.5, ease: 'power3.out' },
-            0.36
-          );
-        }
-
-        if (pillars.length > 0) {
-          tl.to(
-            pillars,
-            {
-              y: 0,
-              scale: 1,
-              opacity: 1,
-              stagger: 0.04,
-              duration: 0.45,
-              ease: 'power2.out',
-            },
-            0.44
-          );
-        }
-
-        if (tags.length > 0) {
-          tl.to(
-            tags,
-            {
-              y: 0,
-              scale: 1,
-              opacity: 1,
-              stagger: 0.05,
-              duration: 0.4,
-              ease: 'power2.out',
-            },
-            0.58
-          );
-        }
-      });
-    }, sectionRef);
-
-    return () => {
-      ctx.revert();
-    };
-  }, [reducedMotion]);
-
-  return (
-    <section
-      ref={sectionRef}
-      aria-label="Projetos selecionados"
-      className="relative mx-auto min-h-screen w-full max-w-7xl px-4 pb-24 pt-12 sm:px-8"
-    >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-24 bottom-24 mx-auto max-w-4xl bg-[radial-gradient(ellipse_at_center,rgba(250,250,250,0.035)_0%,transparent_70%)]"
-      />
-
-      <div className="relative flex flex-col gap-12 sm:gap-16">
-        {PROJECTS.map((project) => (
-          <ProjectCard
-            key={project.id}
-            project={project}
-            reducedMotion={reducedMotion}
-          />
-        ))}
-      </div>
-    </section>
   );
 }

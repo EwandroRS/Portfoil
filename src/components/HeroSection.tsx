@@ -1,52 +1,144 @@
 import {
   Suspense,
   lazy,
+  memo,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import gsap from 'gsap';
 import {
-  PROJECTS,
-  PROJECT_BY_PART,
+  MAPPED_PART_KEYS,
+  PROJECTS_MANIFEST,
+  PROJECT_MANIFEST_BY_PART,
   type LogoPartKey,
-} from '../data/projects';
+  type ProjectId,
+} from '../data/projectsManifest';
 import { LogoIntroSvg } from './LogoIntroSvg';
 
 const Logo3DStage = lazy(() => import('./Logo3DStage'));
 
 export interface HeroSectionProps {
   reducedMotion: boolean;
+  isPaused: boolean;
+  hasExploredProject: boolean;
+  lastSelectedPart: LogoPartKey | null;
+  onSelectProject: (projectId: ProjectId, partKey: LogoPartKey) => void;
 }
 
-export function HeroSection({ reducedMotion }: HeroSectionProps) {
+function useIsCoarsePointer(): boolean {
+  const [isCoarse, setIsCoarse] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia('(pointer: coarse)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(pointer: coarse)');
+    const onChange = (event: MediaQueryListEvent) => setIsCoarse(event.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return isCoarse;
+}
+
+function HeroSectionComponent({
+  reducedMotion,
+  isPaused,
+  hasExploredProject,
+  lastSelectedPart,
+  onSelectProject,
+}: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const svgWrapperRef = useRef<HTMLDivElement>(null);
   const stageWrapperRef = useRef<HTMLDivElement>(null);
+  const shardButtonRefs = useRef<Partial<Record<LogoPartKey, HTMLButtonElement | null>>>({});
+  const wasPausedRef = useRef<boolean>(isPaused);
 
+  const [shouldLoad3D, setShouldLoad3D] = useState<boolean>(false);
   const [is3DRevealed, setIs3DRevealed] = useState<boolean>(reducedMotion);
   const [introFinished, setIntroFinished] = useState<boolean>(reducedMotion);
+  const [showGuidance, setShowGuidance] = useState<boolean>(false);
   const [hoveredPart, setHoveredPart] = useState<LogoPartKey | null>(null);
   const [externalHoverPart, setExternalHoverPart] =
     useState<LogoPartKey | null>(null);
 
-  const activePart = externalHoverPart ?? hoveredPart;
-  const activeProject = activePart ? PROJECT_BY_PART[activePart] : null;
+  const isCoarsePointer = useIsCoarsePointer();
 
-  const scrollToProject = useCallback((part: LogoPartKey) => {
-    const project = PROJECT_BY_PART[part];
-    if (!project) return;
-    const target = document.getElementById(project.id);
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const activePart = isPaused ? null : (externalHoverPart ?? hoveredPart);
+  const activeProject = activePart ? PROJECT_MANIFEST_BY_PART[activePart] : null;
+
+  const handleSelectPart = useCallback(
+    (part: LogoPartKey) => {
+      const project = PROJECT_MANIFEST_BY_PART[part];
+      if (!project) return;
+      setIs3DRevealed(true);
+      setIntroFinished(true);
+      setHoveredPart(null);
+      setExternalHoverPart(null);
+      onSelectProject(project.id, part);
+    },
+    [onSelectProject]
+  );
+
+  // Aparece com fade suave ~380ms APÓS a logo ficar pronta para interação
+  useEffect(() => {
+    if (!introFinished) {
+      setShowGuidance(false);
+      return;
     }
-  }, []);
+    const timer = window.setTimeout(
+      () => setShowGuidance(true),
+      reducedMotion ? 0 : 380
+    );
+    return () => window.clearTimeout(timer);
+  }, [introFinished, reducedMotion]);
 
+  // Restaura o foco de forma acessível ao retornar de um projeto para a logo
+  useEffect(() => {
+    const justResumed = wasPausedRef.current && !isPaused;
+    wasPausedRef.current = isPaused;
+    if (!justResumed) return;
+
+    const targetButton = lastSelectedPart
+      ? shardButtonRefs.current[lastSelectedPart]
+      : null;
+
+    if (targetButton) {
+      targetButton.focus({ preventScroll: true });
+    } else {
+      sectionRef.current?.focus({ preventScroll: true });
+    }
+  }, [isPaused, lastSelectedPart]);
+
+  // Carrega Logo3DStage sob demanda apenas quando a logo está visível (nunca durante abertura direta de projeto)
+  useEffect(() => {
+    if (isPaused || shouldLoad3D) return;
+    if (reducedMotion) {
+      const raf = window.requestAnimationFrame(() => {
+        setShouldLoad3D(true);
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
+  }, [isPaused, reducedMotion, shouldLoad3D]);
+
+  // Animação original de entrada 2D → transformação 3D preservada integralmente
   useLayoutEffect(() => {
+    if (isPaused) {
+      return;
+    }
+
     if (reducedMotion) {
       setIs3DRevealed(true);
       setIntroFinished(true);
+      return;
+    }
+
+    if (introFinished) {
+      setShouldLoad3D(true);
       return;
     }
 
@@ -59,13 +151,6 @@ export function HeroSection({ reducedMotion }: HeroSectionProps) {
       const centerPart = svgWrapper.querySelector('[data-logo-part="center"]');
       const leftPart = svgWrapper.querySelector('[data-logo-part="left"]');
       const rightPart = svgWrapper.querySelector('[data-logo-part="right"]');
-      const revealItems = gsap.utils.toArray<HTMLElement>('[data-hero-reveal]');
-
-      gsap.set(revealItems, {
-        y: 16,
-        opacity: 0,
-        willChange: 'transform, opacity',
-      });
 
       gsap.set(stageWrapper, {
         opacity: 0,
@@ -138,6 +223,10 @@ export function HeroSection({ reducedMotion }: HeroSectionProps) {
           },
           '-=0.72'
         )
+        // Dispara o carregamento sob demanda do chunk 3D após o primeiro paint/descida 2D
+        .add(() => {
+          setShouldLoad3D(true);
+        }, 0.65)
         // Fase 2 — Transformação para 3D Translúcido (~0.75s)
         .add(() => {
           setIs3DRevealed(true);
@@ -155,31 +244,28 @@ export function HeroSection({ reducedMotion }: HeroSectionProps) {
             ease: 'power2.inOut',
           },
           '<'
-        )
-        // Stagger suave dos textos, indicadores e indicador de scroll
-        .to(
-          revealItems,
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.6,
-            stagger: 0.08,
-            ease: 'power3.out',
-          },
-          '-=0.35'
         );
     }, sectionRef);
 
     return () => {
       ctx.revert();
     };
-  }, [reducedMotion]);
+  }, [isPaused, reducedMotion, introFinished]);
+
+  const guidanceText = isCoarsePointer
+    ? 'Cada shard da logo representa um projeto · Toque em um shard para explorar'
+    : 'Cada shard da logo representa um projeto · Clique em um shard para explorar';
+
+  const showHoverLabel = Boolean(activeProject && !externalHoverPart);
 
   return (
     <section
       ref={sectionRef}
-      id="top"
-      className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#09090B] px-6 py-12"
+      id="logo-hub"
+      tabIndex={-1}
+      aria-hidden={isPaused || undefined}
+      aria-label="Navegação principal pela logo 3D EWANDRO"
+      className="relative flex h-[100dvh] w-full flex-col items-center justify-center overflow-hidden bg-[#09090B] px-6 focus:outline-none"
     >
       {/* Brilho radial sutil de ambiente */}
       <div
@@ -187,30 +273,34 @@ export function HeroSection({ reducedMotion }: HeroSectionProps) {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(250,250,250,0.045)_0%,transparent_55%)]"
       />
 
-      <div className="relative z-10 flex w-full max-w-3xl flex-col items-center text-center">
+      <div className="relative z-10 flex w-full max-w-2xl flex-col items-center text-center">
         {/* Palco compartilhado 1:1 entre SVG 2D e Canvas 3D */}
-        <div className="relative h-64 w-64 sm:h-80 sm:w-80">
-          {/* Canvas 3D pré-carregado silenciosamente por baixo */}
+        <div className="relative h-72 w-72 sm:h-96 sm:w-96">
+          {/* Canvas 3D carregado sob demanda após o paint inicial da intro 2D */}
           <div
             ref={stageWrapperRef}
             className="absolute inset-0"
-            style={{ opacity: reducedMotion ? 1 : 0 }}
+            style={{ opacity: reducedMotion || introFinished ? 1 : 0 }}
           >
-            <Suspense
-              fallback={
-                <div className="flex h-full w-full items-center justify-center">
-                  <LogoIntroSvg className="h-full w-full opacity-40" />
-                </div>
-              }
-            >
-              <Logo3DStage
-                isRevealed={is3DRevealed}
-                reducedMotion={reducedMotion}
-                externalHoverPart={externalHoverPart}
-                onHoverPart={setHoveredPart}
-                onSelectPart={scrollToProject}
-              />
-            </Suspense>
+            {shouldLoad3D ? (
+              <Suspense
+                fallback={
+                  <div className="flex h-full w-full items-center justify-center">
+                    <LogoIntroSvg className="h-full w-full opacity-90" />
+                  </div>
+                }
+              >
+                <Logo3DStage
+                  isRevealed={is3DRevealed}
+                  isPaused={isPaused}
+                  reducedMotion={reducedMotion}
+                  mappedParts={MAPPED_PART_KEYS}
+                  externalHoverPart={externalHoverPart}
+                  onHoverPart={setHoveredPart}
+                  onSelectPart={handleSelectPart}
+                />
+              </Suspense>
+            ) : null}
           </div>
 
           {/* SVG 2D da introdução */}
@@ -225,87 +315,76 @@ export function HeroSection({ reducedMotion }: HeroSectionProps) {
           )}
         </div>
 
-        {/* Nome e subtítulo */}
-        <div data-hero-reveal className="mt-2">
-          <h1 className="text-2xl font-semibold tracking-[0.34em] text-[#FAFAFA] sm:text-3xl">
-            EWANDRO
-          </h1>
-          <p className="mt-2.5 text-sm font-normal tracking-wide text-[#A1A1AA] sm:text-base">
-            Sites, automações e sistemas sob medida
-          </p>
-        </div>
-
-        {/* Legenda dinâmica interativa das peças */}
+        {/* Rótulo minimalista do projeto no hover (oculto quando foco de teclado já exibe o botão) */}
         <div
-          data-hero-reveal
-          className="mt-6 flex min-h-7 items-center justify-center"
+          aria-live="polite"
+          className="pointer-events-none mt-2 flex h-7 items-center justify-center"
         >
           <p
-            aria-live="polite"
-            className="text-xs font-medium tracking-wider text-[#A1A1AA] transition-opacity duration-200 sm:text-sm"
+            className={`text-xs font-medium tracking-[0.16em] text-[#FAFAFA] transition-opacity duration-200 sm:text-sm ${
+              showHoverLabel ? 'opacity-100' : 'opacity-0'
+            }`}
           >
-            {activeProject ? (
-              <span className="text-[#FAFAFA]">
-                {activeProject.number} — {activeProject.title} · Clique para ver
-              </span>
-            ) : (
-              <span>
-                Passe o mouse ou toque no núcleo da logo para navegar
-              </span>
-            )}
+            {showHoverLabel && activeProject
+              ? `${activeProject.number} — ${activeProject.title}`
+              : '\u00A0'}
           </p>
         </div>
 
-        {/* Indicadores minimalistas clicáveis (essenciais no mobile e acessíveis no desktop) */}
-        <div
-          data-hero-reveal
-          className="mt-5 flex flex-wrap items-center justify-center gap-2.5"
+        {/* Camada semântica acessível por teclado e leitores de tela */}
+        <nav
+          aria-label="Projetos disponíveis na logo 3D"
+          className="mt-1 flex flex-wrap items-center justify-center gap-2"
         >
-          {PROJECTS.map((project) => {
-            const isActive = activePart === project.partKey;
-            return (
-              <button
-                key={project.id}
-                type="button"
-                onClick={() => scrollToProject(project.partKey)}
-                onMouseEnter={() => setExternalHoverPart(project.partKey)}
-                onMouseLeave={() => setExternalHoverPart(null)}
-                onFocus={() => setExternalHoverPart(project.partKey)}
-                onBlur={() => setExternalHoverPart(null)}
-                className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FAFAFA]/50 ${
-                  isActive
-                    ? 'border-[#52525B] bg-[#27272A] text-[#FAFAFA]'
-                    : 'border-[#27272A] bg-[#18181B] text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA]'
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: project.accentHex }}
-                />
-                <span>
-                  {project.number} · {project.partLabel}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+          {PROJECTS_MANIFEST.map((project) => (
+            <button
+              key={project.id}
+              ref={(el) => {
+                shardButtonRefs.current[project.partKey] = el;
+              }}
+              type="button"
+              tabIndex={isPaused ? -1 : 0}
+              aria-label={`Explorar projeto: ${project.title}`}
+              onClick={() => handleSelectPart(project.partKey)}
+              onFocus={() => setExternalHoverPart(project.partKey)}
+              onBlur={() => setExternalHoverPart(null)}
+              className="sr-only focus-visible:not-sr-only focus-visible:inline-flex focus-visible:items-center focus-visible:gap-2 focus-visible:rounded-full focus-visible:border focus-visible:border-[#52525B] focus-visible:bg-[#18181B] focus-visible:px-3.5 focus-visible:py-1.5 focus-visible:text-xs focus-visible:font-medium focus-visible:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FAFAFA]/60 active:scale-[0.98]"
+            >
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: project.accentHex }}
+              />
+              <span>
+                {project.number} · {project.title}
+              </span>
+            </button>
+          ))}
+        </nav>
       </div>
 
-      {/* Indicador de scroll em cápsula minimalista */}
-      <a
-        href="#projeto-1"
-        data-hero-reveal
-        aria-label="Rolar para projetos"
-        className="group absolute bottom-6 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 text-[#A1A1AA] transition-colors hover:text-[#FAFAFA]"
+      {/* Orientação única e discreta no footer (reduzida após a primeira exploração sem sumir em telas touch) */}
+      <footer
+        aria-hidden={!showGuidance || isPaused}
+        style={{
+          bottom: 'max(1.5rem, env(safe-area-inset-bottom))',
+        }}
+        className={`pointer-events-none fixed inset-x-0 z-10 flex justify-center px-6 transition-opacity ${
+          reducedMotion ? 'duration-0' : 'duration-500'
+        } ${
+          showGuidance && !isPaused
+            ? hasExploredProject
+              ? 'opacity-55'
+              : 'opacity-100'
+            : 'opacity-0'
+        }`}
       >
-        <span className="flex h-8 w-5 items-start justify-center rounded-full border border-[#3F3F46] bg-[#18181B]/60 p-1.5 backdrop-blur-sm transition-colors group-hover:border-[#A1A1AA]">
-          <span className="animate-scroll-dot block h-1.5 w-1 rounded-full bg-[#FAFAFA]" />
-        </span>
-        <span className="text-[10px] font-medium uppercase tracking-[0.26em]">
-          Scroll
-        </span>
-      </a>
+        <p className="max-w-md text-center text-[11px] font-normal tracking-[0.12em] text-[#71717A] sm:max-w-none sm:text-xs">
+          {guidanceText}
+        </p>
+      </footer>
     </section>
   );
 }
+
+export const HeroSection = memo(HeroSectionComponent);

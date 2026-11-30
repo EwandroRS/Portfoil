@@ -1,4 +1,5 @@
 import { forwardRef, type SVGProps } from 'react';
+import { LOGO_SHARD_GEOMETRY } from '../data/projectsManifest';
 
 export interface LogoIntroSvgProps extends SVGProps<SVGSVGElement> {
   className?: string;
@@ -6,7 +7,7 @@ export interface LogoIntroSvgProps extends SVGProps<SVGSVGElement> {
 
 /**
  * SVG modular da fase de entrada 2D (viewBox 200x200).
- * As coordenadas correspondem 1:1 com a geometria extrudada em Logo3DStage.
+ * Compartilha a mesma geometria canônica do Modo SVG interativo e da extrusão em Logo3DStage.
  */
 export const LogoIntroSvg = forwardRef<SVGSVGElement, LogoIntroSvgProps>(
   ({ className = 'w-full h-full', ...props }, ref) => {
@@ -20,24 +21,14 @@ export const LogoIntroSvg = forwardRef<SVGSVGElement, LogoIntroSvgProps>(
         className={className}
         {...props}
       >
-        {/* Lâmina Esquerda */}
-        <polygon
-          data-logo-part="left"
-          points="31,42 74,75 97,119 86,144"
-          fill="#FAFAFA"
-        />
-        {/* Losango Central */}
-        <polygon
-          data-logo-part="center"
-          points="100,60 113,84 100,108 87,84"
-          fill="#52525B"
-        />
-        {/* Lâmina Direita */}
-        <polygon
-          data-logo-part="right"
-          points="169,42 126,75 103,119 114,144"
-          fill="#9CA3AF"
-        />
+        {LOGO_SHARD_GEOMETRY.map((shard) => (
+          <polygon
+            key={shard.key}
+            data-logo-part={shard.key}
+            points={shard.svgPoints}
+            fill={shard.color}
+          />
+        ))}
       </svg>
     );
   }
